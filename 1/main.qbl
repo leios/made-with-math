@@ -1,0 +1,3 @@
+@include "QB/output.qbl"
+__poem main_scribble(quibble_pixels_rgba8888 qpix, quibble_simple_camera qcam){
+}
