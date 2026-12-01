@@ -51,11 +51,16 @@ int main(void){
                                                          world_position_x,
                                                          world_position_y);
 
+    qb_set_args(&qp, "bg_color", 2,
+                "quibble_pixels_prgba8888 qpix", qpix,
+                "quibble_simple_camera qcam", &qcam);
+
     qb_set_args(&qp, "main_scribble", 2,
                 "quibble_pixels_prgba8888 qpix", qpix,
                 "quibble_simple_camera qcam", &qcam);
 
-    qb_run(qp, "main_scribble", width*height, 256);
+    qb_run(qp, "bg_color", width*height, 256);
+    qb_run(qp, "main_scribble", 1024, 256);
 
     qb_pixels_device_to_host(qpix);
     qb_write_png_file("check.png", qpix);
