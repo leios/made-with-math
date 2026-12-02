@@ -153,13 +153,13 @@ __verse draw_trees(quibble_point_2D pt, quibble_pcolor_rgba8888 clr | int num_ig
     // Tree 1
     if (_i > num_ignore){
         // move tree to base of image
-        tree_pt.y += cam.world_size_y*0.6-1;
+        tree_pt.y += cam.world_size_y*0.7-1;
         tree_pt.x -= cam.world_size_x*0.5;
-        if (tree_pt.y < 0.6*cam.world_size_y){
+        if (tree_pt.y < 0.7*cam.world_size_y){
             // branch 1
             branch_pt = tree_pt;
-            origin = qb_point_2D(-0.4*cam.world_size_x, 0.6*cam.world_size_y);
-            branch_pt = swirl_about_pt(branch_pt, origin, 2.2, M_PI);
+            origin = qb_point_2D(-0.4*cam.world_size_x, 0.7*cam.world_size_y);
+            branch_pt = swirl_about_pt(branch_pt, origin, 2.1, M_PI);
             histogram_output_prgba8888(branch_pt, clr, qcam, qpix);
             if (branch_pt.x > -0.5){
                 origin = qb_point_2D(-0.5,0);
@@ -170,9 +170,15 @@ __verse draw_trees(quibble_point_2D pt, quibble_pcolor_rgba8888 clr | int num_ig
 
             // branch 2
             clr.priority -= 1;
+
+            // recentering tree, flipping, then going back
+            tree_pt.x += cam.world_size_x*0.5;
+            tree_pt.x *= -1;
+            tree_pt.x -= cam.world_size_x*0.5;
+
             branch_pt = tree_pt;
-            origin = qb_point_2D(-0.4*cam.world_size_x, 0.6*cam.world_size_y);
-            branch_pt = swirl_about_pt(branch_pt, origin, 1.2, M_PI);
+            origin = qb_point_2D(-0.4*cam.world_size_x, 0.7*cam.world_size_y);
+            branch_pt = swirl_about_pt(branch_pt, origin, 1.1, M_PI);
             histogram_output_prgba8888(branch_pt, clr, qcam, qpix);
 
             if (branch_pt.y < 0){
@@ -188,14 +194,15 @@ __verse draw_trees(quibble_point_2D pt, quibble_pcolor_rgba8888 clr | int num_ig
     if (_i > num_ignore){
         // move tree to base of image
         tree_pt.y *= -1;
-        tree_pt.x += 0.4*cam.world_size_x;
+        tree_pt.x *= -1;
+        tree_pt.x -= 0.58*cam.world_size_x;
         branch_pt = tree_pt;
-        if (branch_pt.y > -0.6*cam.world_size_y){
-            origin = qb_point_2D(0*cam.world_size_x, -0.6*cam.world_size_y);
+        if (branch_pt.y > -0.7*cam.world_size_y){
+            origin = qb_point_2D(0*cam.world_size_x, -0.7*cam.world_size_y);
             branch_pt = swirl_about_pt(branch_pt, origin, 2, M_PI);
             histogram_output_prgba8888(branch_pt, clr, qcam, qpix);
-            if (branch_pt.x > 1){
-                origin = qb_point_2D(1,-0.1);
+            if (branch_pt.x > 0.75){
+                origin = qb_point_2D(0.75,-0.1);
                 branch_pt = swirl_about_pt(branch_pt, origin, 2, 1.5*M_PI);
                 clr.priority += 2;
                 histogram_output_prgba8888(branch_pt, clr, qcam, qpix);
@@ -234,30 +241,31 @@ __poem main_scribble(quibble_pixels_rgba8888 qpix, quibble_simple_camera qcam){
     @SCALL circle_chaos(3000, qcam, qcolor){
          float flower_size = 0.005;
 
-         int flower_idx = (int)floor(fpcg32(&qstate)*5000);
+         int flower_idx = (int)floor(fpcg32(&qstate)*20000);
 
          quibble_pcg_state qstate2 = pcg32_init(flower_idx);
 
          float r = fpcg32(&qstate2);
          float theta = 2*M_PI*fpcg32(&qstate2);
 
-         r *= 1 + 0.1 * sin(23*theta) + 0.2 * sin(5*theta);
+         r *= 1 + 0.05 * sin(23*theta) + 0.1 * sin(6*theta);
 
          quibble_point_2D flower_pt = _pt;
 
          float variance = fpcg32(&qstate);
-         flower_pt.x *= flower_size + flower_size * variance;
-         flower_pt.y *= flower_size + flower_size * variance;
+         flower_pt.x *= 0.1*flower_size + flower_size * variance;
+         flower_pt.y *= 0.1*flower_size + flower_size * variance;
 
-         flower_pt.x += 0.2*r*cos(theta);
+         flower_pt.x += 0.15*r*cos(theta);
          flower_pt.y += r*sin(theta);
 
          float priority = 0.4 + 0.15*fpcg32(&qstate2);
          float pink_ratio = 0.5*(_pt.x + 1);
+         float grey_ratio = 1-(flower_pt.x+0.1)/0.5;
          quibble_pcolor_rgba8888 flower_color =
-             qb_pcolor_rgba8888(1,
-                                (1-pink_ratio),
-                                1,
+             qb_pcolor_rgba8888(grey_ratio,
+                                grey_ratio*(1-pink_ratio),
+                                grey_ratio,
                                 1,
                                 priority);
 
