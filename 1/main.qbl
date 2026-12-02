@@ -1,7 +1,45 @@
 @include "QB/output.qbl"
 @include "QB/chaos.qbl"
 
-#define HORIZON_LINE 0.6
+#define HORIZON_LINE 0.7
+
+quibble_point_2D swirl_about_pt(quibble_point_2D pt, quibble_point_2D origin,
+                                float amount, float base_theta){
+    quibble_point_2D relative_pt = pt;
+    relative_pt.x -= origin.x;
+    relative_pt.y -= origin.y;
+    float r = sqrt(relative_pt.x*relative_pt.x + relative_pt.y*relative_pt.y);
+    float theta = atan2(relative_pt.y, relative_pt.x);
+    if (relative_pt.y < 0){
+        theta += 2*M_PI;
+    }
+
+    theta -= base_theta;
+    theta *= amount;
+    theta += base_theta;
+
+    relative_pt.x = r*cos(theta);
+    relative_pt.y = r*sin(theta);
+
+    relative_pt.x += origin.x;
+    relative_pt.y += origin.y;
+
+    return relative_pt;
+/*
+    pt.x -= origin.x;
+    pt.y -= origin.y;
+
+    quibble_point_2D out_pt = pt;
+
+    out_pt.x = pt.x*cos(amount) - pt.y*sin(amount);
+    out_pt.y = pt.x*sin(amount) + pt.y*cos(amount);
+
+    pt.x += origin.x;
+    pt.y += origin.y;
+
+    return out_pt;
+*/
+}
 
 float dist_from_line(quibble_point_2D pt, float A, float B, float C){
     return fabs(A*pt.x + B * pt.y + C)/sqrt(A*A + B*B);
@@ -14,7 +52,17 @@ __poem bg_color(quibble_pixels_rgba8888 qpix, quibble_simple_camera qcam){
                   (qcam.world_size_y*0.5 + HORIZON_LINE);
 
     
+/*
+    float theta = atan2(pt.y, pt.x);
+    //theta += M_PI;
+    if (pt.y < 0){
+        theta += 2*M_PI;
+    }
+    theta /= 2*M_PI;
+    quibble_pcolor_rgba8888 hcolor = qb_pcolor_rgba8888(theta, 0, 0, 1, 0.5);
+    histogram_overwrite_prgba8888(pt, hcolor, qcam, qpix);
 
+*/
     if (pt.y < HORIZON_LINE){
         // Red: 1 -> 0.75
         // Green: 0.75 -> 0.9
@@ -95,7 +143,72 @@ __verse make_mountain(quibble_point_2D pt | int num_ignore = 20;
 
 }
 
+__verse draw_trees(quibble_point_2D pt, quibble_pcolor_rgba8888 clr | int num_ignore = 20;){
+
+    quibble_point_2D tree_pt = pt;
+    quibble_point_2D branch_pt = tree_pt;
+    quibble_point_2D origin;
+
+    // Manually placing a bunch of trees
+    // Tree 1
+    if (_i > num_ignore){
+        // move tree to base of image
+        tree_pt.y += cam.world_size_y*0.6-1;
+        tree_pt.x -= cam.world_size_x*0.5;
+        if (tree_pt.y < 0.6*cam.world_size_y){
+            // branch 1
+            branch_pt = tree_pt;
+            origin = qb_point_2D(-0.4*cam.world_size_x, 0.6*cam.world_size_y);
+            branch_pt = swirl_about_pt(branch_pt, origin, 2.2, M_PI);
+            histogram_output_prgba8888(branch_pt, clr, qcam, qpix);
+            if (branch_pt.x > -0.5){
+                origin = qb_point_2D(-0.5,0);
+                branch_pt = swirl_about_pt(branch_pt, origin, 1.5, 0.5*M_PI);
+                clr.priority -= 1;
+                histogram_output_prgba8888(branch_pt, clr, qcam, qpix);
+            }
+
+            // branch 2
+            clr.priority -= 1;
+            branch_pt = tree_pt;
+            origin = qb_point_2D(-0.4*cam.world_size_x, 0.6*cam.world_size_y);
+            branch_pt = swirl_about_pt(branch_pt, origin, 1.2, M_PI);
+            histogram_output_prgba8888(branch_pt, clr, qcam, qpix);
+
+            if (branch_pt.y < 0){
+                origin = qb_point_2D(-0.5*cam.world_size_x,0);
+                branch_pt = swirl_about_pt(branch_pt, origin, 1.5, 2*M_PI);
+                clr.priority -= 1;
+                histogram_output_prgba8888(branch_pt, clr, qcam, qpix);
+            }
+        }
+    }
+
+    // Tree 2
+    if (_i > num_ignore){
+        // move tree to base of image
+        tree_pt.y *= -1;
+        tree_pt.x += 0.4*cam.world_size_x;
+        branch_pt = tree_pt;
+        if (branch_pt.y > -0.6*cam.world_size_y){
+            origin = qb_point_2D(0*cam.world_size_x, -0.6*cam.world_size_y);
+            branch_pt = swirl_about_pt(branch_pt, origin, 2, M_PI);
+            histogram_output_prgba8888(branch_pt, clr, qcam, qpix);
+            if (branch_pt.x > 1){
+                origin = qb_point_2D(1,-0.1);
+                branch_pt = swirl_about_pt(branch_pt, origin, 2, 1.5*M_PI);
+                clr.priority += 2;
+                histogram_output_prgba8888(branch_pt, clr, qcam, qpix);
+            }
+
+        }
+
+    }
+}
+
 __poem main_scribble(quibble_pixels_rgba8888 qpix, quibble_simple_camera qcam){
+
+    quibble_pcolor_rgba8888 qcolor = qb_pcolor_rgba8888(0,0,0,1,0.5);
 
     quibble_point_2D vertex_1 = qb_point_2D(0, HORIZON_LINE - 0.75);
     quibble_point_2D vertex_2 =
@@ -105,5 +218,50 @@ __poem main_scribble(quibble_pixels_rgba8888 qpix, quibble_simple_camera qcam){
 
     @SCALL triangle_chaos(20000, qcam, vertex_1, vertex_2, vertex_3){
         @VCALL make_mountain(_pt | quibble_point_2D apex_pt = vertex_1;);
+    }
+
+    @SCALL rectangle_chaos(1000, qcam, qcolor){
+        quibble_point_2D pt = _pt;
+        float grey_ratio = 0.5 - 0.5*(pt.x+1)*0.5;
+        quibble_pcolor_rgba8888 clr = qb_pcolor_rgba8888(grey_ratio, grey_ratio, grey_ratio,1,0.5);
+
+        pt.x *= 0.05;
+        pt.x *= 0.35*(1 + pt.y);
+
+        @VCALL draw_trees(pt, clr);
+    }
+
+    @SCALL circle_chaos(3000, qcam, qcolor){
+         float flower_size = 0.005;
+
+         int flower_idx = (int)floor(fpcg32(&qstate)*5000);
+
+         quibble_pcg_state qstate2 = pcg32_init(flower_idx);
+
+         float r = fpcg32(&qstate2);
+         float theta = 2*M_PI*fpcg32(&qstate2);
+
+         r *= 1 + 0.1 * sin(23*theta) + 0.2 * sin(5*theta);
+
+         quibble_point_2D flower_pt = _pt;
+
+         float variance = fpcg32(&qstate);
+         flower_pt.x *= flower_size + flower_size * variance;
+         flower_pt.y *= flower_size + flower_size * variance;
+
+         flower_pt.x += 0.2*r*cos(theta);
+         flower_pt.y += r*sin(theta);
+
+         float priority = 0.4 + 0.15*fpcg32(&qstate2);
+         float pink_ratio = 0.5*(_pt.x + 1);
+         quibble_pcolor_rgba8888 flower_color =
+             qb_pcolor_rgba8888(1,
+                                (1-pink_ratio),
+                                1,
+                                1,
+                                priority);
+
+         @VCALL draw_trees(flower_pt, flower_color);
+         //histogram_output_prgba8888(flower_pt, flower_color, qcam, qpix);
     }
 }
