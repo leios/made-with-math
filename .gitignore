@@ -66,4 +66,5 @@ dkms.conf
 *.aup3-wal
 *.blend
 *.blend1
-
+*.jpg
+*.jpeg

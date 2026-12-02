@@ -1,0 +1,12 @@
+@include "QB/output.qbl"
+@include "QB/chaos.qbl"
+
+__poem bg_color(quibble_pixels_rgba8888 qpix, quibble_simple_camera qcam){
+    quibble_point_2D pt = qb_find_point_location(_idx, qcam);
+    quibble_pcolor_rgba8888 clr = qb_pcolor_rgba8888(0,0,0,1,0);
+    histogram_overwrite_prgba8888(pt, clr, qcam, qpix);
+}
+
+__poem main_scribble(quibble_pixels_rgba8888 qpix, quibble_simple_camera qcam){
+
+}
