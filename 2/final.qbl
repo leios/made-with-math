@@ -1,0 +1,167 @@
+@include "QB/output.qbl"
+@include "QB/chaos.qbl"
+
+quibble_pcolor_rgba8888 grid_texture(quibble_point_2D pt){
+    float ratio = 1;
+    float priority = 0.0;
+    float line_thickness = 0.005;
+    float line_distance = 0.15;
+
+    if (fabs(fmod(pt.x, line_distance)) - line_thickness <= 0){
+        ratio = 0.4;
+        priority = 0.01;
+    }
+    
+    if (fabs(fmod(pt.y, line_distance)) - line_thickness <= 0){
+        ratio = 0.4;
+        priority = 0.01;
+    }
+
+    return qb_pcolor_rgba8888(ratio, ratio, ratio, 1, priority);
+}
+
+__poem bg_color(quibble_pixels_prgba8888 qpix, quibble_simple_camera qcam){
+    quibble_point_2D pt = qb_find_point_location(_idx, qcam);
+    quibble_pcolor_rgba8888 clr = grid_texture(pt);
+    histogram_overwrite_prgba8888(pt, clr, qcam, qpix);
+}
+
+quibble_pcolor_rgba8888 iris_color(quibble_point_2D pt,
+                                   quibble_pcolor_rgba8888 eyeball_color,
+                                   float eye_size,
+                                   float pupil_size,
+                                   float iris_size,
+                                   float color_change){
+
+    float r = sqrt(pt.x*pt.x + pt.y*pt.y);
+    float theta = atan2(pt.y, pt.x);
+    if (r < pupil_size*eye_size){
+        return qb_pcolor_rgba8888(0,0,0,1,0.5);
+    } else if (r < eye_size*(pupil_size + color_change)
+                   + 0.005*sin(23*theta) + 0.005*sin(53*theta)){
+        return qb_pcolor_rgba8888(1,0.7,0,1,0.5);
+    } else if (r < eye_size*iris_size){
+        float ratio  = r / (eye_size*iris_size);
+        float grey_ratio = sin(33*theta) + 0.25*sin(50*theta);
+        grey_ratio = 0.5*(1+grey_ratio);
+        return qb_pcolor_rgba8888(1-ratio - 0.1*grey_ratio,
+                                  1-ratio - 0.1*grey_ratio,
+                                  1 - 0.25*ratio,1,0.5);
+    }
+    return eyeball_color;
+}
+
+quibble_point_2D eye_shaping(quibble_point_2D pt, float eye_size){
+    pt.x *= eye_size;
+    pt.y *= eye_size;
+    if (pt.y < 0){
+        pt.y *= 0.5 + 0.2*(1 + pt.x);
+    } else {
+        pt.y *= 0.75;
+    }
+    return pt;
+}
+                                  
+__verse eyeball(quibble_point_2D pt | int num_ignore = 20; float eye_size = 1;){
+
+    pt = eye_shaping(pt, eye_size);
+    quibble_pcolor_rgba8888 eyeball_color = qb_pcolor_rgba8888(1,1,1,1,0.5);
+    quibble_pcolor_rgba8888 clr =
+        iris_color(pt, eyeball_color, eye_size, 0.15, 0.5, 0.03);
+    if (_i > num_ignore){
+        histogram_output_prgba8888(pt, clr, qcam, qpix);
+    }
+}
+
+__verse reflection(quibble_point_2D pt | float eye_size = 1;
+                                         float reflection_size = 0.1;
+                                         float reflection_angle = 0;
+                                         int num_ignore = 20;){
+    quibble_pcolor_rgba8888 reflection_color = qcolor;
+    reflection_color.priority += 1;
+
+    pt.x *= reflection_size*eye_size;
+    pt.y *= reflection_size*eye_size;
+
+    pt.x += 0.25*eye_size;
+
+    float theta = atan2(pt.y, pt.x);
+    float r = sqrt(pt.x*pt.x + pt.y*pt.y);
+
+    theta *= 2;
+    theta += reflection_angle;
+
+    pt.x = r*cos(theta);
+    pt.y = r*sin(theta);
+
+    if (_i > num_ignore){
+        histogram_output_prgba8888(pt, reflection_color, qcam, qpix);
+    }
+   
+
+}
+
+__verse eyelash(quibble_point_2D pt | int num_ignore = 20;
+                                      float eye_size = 1;
+                                      int num_lashes = 5;){
+    quibble_pcolor_rgba8888 eyelash_color = qb_pcolor_rgba8888(0,0,0,1,0.6);
+    pt.y *= 0.05;
+
+    // lashes
+    float lash_size = 2.0/num_lashes;
+
+    // Shift so the rectangle is starting at 0,0
+    pt.y-=0.05;
+    pt.x += 1;
+
+    // changing rectangle size so we can %1 later
+    pt.x /= lash_size;
+
+    // shifting the starting location of the lashes
+    pt.x += 0.5;
+
+    float m = fmod(pt.x, 1);
+
+    // shifting all values to go from -0.5 -> 0.5
+    // squaring gets rid of the negatives
+    m -= 0.5;
+
+    pt.y *= 1 + 15*m*m;
+
+    pt.x -= 0.5;
+    pt.x *= lash_size;
+
+    // Shifting back
+    pt.y+=0.05;
+    pt.x -= 1;
+
+    // eye_warping
+    pt.y *= (1-pt.x*pt.x);
+    float warp_theta = acos(pt.x);
+    pt.y -= sin(warp_theta);
+    pt = eye_shaping(pt, eye_size);
+
+    if (_i > num_ignore){
+        histogram_output_prgba8888(pt, eyelash_color, qcam, qpix);
+    }
+}
+
+__poem main_scribble(quibble_pixels_prgba8888 qpix, quibble_simple_camera qcam){
+
+    quibble_pcolor_rgba8888 qcolor = qb_pcolor_rgba8888(1,1,1,1,0.5);
+    float eye_size = 1;
+
+    @SCALL circle_chaos(10000, qcam, qcolor){
+        @VCALL eyeball(_pt | float eye_size = eye_size;);
+        if (_i < 2000){
+            @VCALL reflection(_pt | float eye_size = eye_size;
+                                    float reflection_size = 0.075;
+                                    float reflection_angle = -0.75*M_PI;);
+        }
+    }
+
+    @SCALL rectangle_chaos(2000, qcam, qcolor){
+        @VCALL eyelash(_pt | float eye_size = eye_size;);
+    }
+
+}
