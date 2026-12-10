@@ -25,20 +25,6 @@ quibble_point_2D swirl_about_pt(quibble_point_2D pt, quibble_point_2D origin,
     relative_pt.y += origin.y;
 
     return relative_pt;
-/*
-    pt.x -= origin.x;
-    pt.y -= origin.y;
-
-    quibble_point_2D out_pt = pt;
-
-    out_pt.x = pt.x*cos(amount) - pt.y*sin(amount);
-    out_pt.y = pt.x*sin(amount) + pt.y*cos(amount);
-
-    pt.x += origin.x;
-    pt.y += origin.y;
-
-    return out_pt;
-*/
 }
 
 float dist_from_line(quibble_point_2D pt, float A, float B, float C){
@@ -52,17 +38,6 @@ __poem bg_color(quibble_pixels_rgba8888 qpix, quibble_simple_camera qcam){
                   (qcam.world_size_y*0.5 + HORIZON_LINE);
 
     
-/*
-    float theta = atan2(pt.y, pt.x);
-    //theta += M_PI;
-    if (pt.y < 0){
-        theta += 2*M_PI;
-    }
-    theta /= 2*M_PI;
-    quibble_pcolor_rgba8888 hcolor = qb_pcolor_rgba8888(theta, 0, 0, 1, 0.5);
-    histogram_overwrite_prgba8888(pt, hcolor, qcam, qpix);
-
-*/
     if (pt.y < HORIZON_LINE){
         // Red: 1 -> 0.75
         // Green: 0.75 -> 0.9
@@ -118,8 +93,6 @@ __verse make_mountain(quibble_point_2D pt | int num_ignore = 20;
                            snowcap_pt.y*snowcap_pt.y);
 
     float snowcap_theta = atan2(snowcap_pt.y, snowcap_pt.x);
-    //quibble_pcolor_rgba8888 snowclr = qb_pcolor_rgba8888(1,1,1,1,0.2);
-    //float white_ratio = 0.5 + (1-snowcap_r)*(0.6 + 0.3*(snowcap_theta) + 0.1*sin(snowcap_theta*23));
     float white_ratio = (1-snowcap_r) + snowcap_r*(1-0.5*cos(snowcap_theta));
     quibble_pcolor_rgba8888 snowclr = qb_pcolor_rgba8888(white_ratio,white_ratio,white_ratio,1,0.2);
 
